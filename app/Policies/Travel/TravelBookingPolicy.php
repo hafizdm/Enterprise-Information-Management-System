@@ -11,7 +11,8 @@ class TravelBookingPolicy
     {
         return $user->can('travel.view-queue') ||
             $user->can('travel.manage') ||
-            $user->can('travel.final-booking');
+            $user->can('travel.final-booking') ||
+            $user->hasRole('HRD');
     }
 
     public function view(User $user, TravelBooking $booking): bool
