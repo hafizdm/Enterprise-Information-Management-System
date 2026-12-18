@@ -244,7 +244,7 @@
 
                 <div class="row g-3">
 
-                    <div class="col-md-6">
+                    <div class="col-md-4">
 
                         <label class="form-label">
                             Email <span class="text-danger">*</span>
@@ -265,7 +265,7 @@
 
                     </div>
 
-                    <div class="col-md-6">
+                    <div class="col-md-4">
 
                         <label class="form-label">
                             Phone Number
@@ -277,6 +277,29 @@
                             value="{{ old('phone_number', $employee->phone_number) }}"
                             class="form-control"
                         >
+
+                    </div>
+
+                    <div class="col-md-4">
+
+                        <label class="form-label">
+                            NIK KTP
+                        </label>
+
+                        <input
+                            type="text"
+                            name="nik_ktp"
+                            value="{{ old('nik_ktp', $employee->nik_ktp) }}"
+                            placeholder="16 digit NIK KTP"
+                            maxlength="30"
+                            class="form-control @error('nik_ktp') is-invalid @enderror"
+                        >
+
+                        @error('nik_ktp')
+                            <div class="invalid-feedback">
+                                {{ $message }}
+                            </div>
+                        @enderror
 
                     </div>
 

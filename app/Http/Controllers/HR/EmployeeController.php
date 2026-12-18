@@ -52,6 +52,7 @@ class EmployeeController extends Controller
             $query->when($search, function ($query, $search) {
                 $query->where(function ($query) use ($search) {
                     $query->where('nik', 'like', "%{$search}%")
+                        ->orWhere('nik_ktp', 'like', "%{$search}%")
                         ->orWhere('full_name', 'like', "%{$search}%")
                         ->orWhere('email', 'like', "%{$search}%");
                 });
@@ -159,6 +160,12 @@ class EmployeeController extends Controller
             ],
 
             'phone_number' => [
+                'nullable',
+                'string',
+                'max:30',
+            ],
+
+            'nik_ktp' => [
                 'nullable',
                 'string',
                 'max:30',
@@ -298,6 +305,7 @@ class EmployeeController extends Controller
                 'gender' => $validated['gender'],
                 'email' => $validated['email'],
                 'phone_number' => $validated['phone_number'] ?? null,
+                'nik_ktp' => $validated['nik_ktp'] ?? null,
                 'npwp' => $validated['npwp'] ?? null,
                 'bpjs_health' => $validated['bpjs_health'] ?? null,
                 'bpjs_employment' => $validated['bpjs_employment'] ?? null,
@@ -476,6 +484,12 @@ class EmployeeController extends Controller
                 'max:30',
             ],
 
+            'nik_ktp' => [
+                'nullable',
+                'string',
+                'max:30',
+            ],
+
             'npwp' => [
                 'nullable',
                 'string',
@@ -601,6 +615,7 @@ class EmployeeController extends Controller
                 'gender' => $validated['gender'],
                 'email' => $validated['email'],
                 'phone_number' => $validated['phone_number'] ?? null,
+                'nik_ktp' => $validated['nik_ktp'] ?? null,
                 'npwp' => $validated['npwp'] ?? null,
                 'bpjs_health' => $validated['bpjs_health'] ?? null,
                 'bpjs_employment' => $validated['bpjs_employment'] ?? null,
@@ -616,6 +631,18 @@ class EmployeeController extends Controller
                 'total_annual_leave' => $validated['total_annual_leave'],
                 'photo' => $validated['photo'] ?? $employee->photo,
             ]);
+
+            // Sync passenger identity on active/pending SPD travel requests if nik_ktp was updated
+            if (!empty($validated['nik_ktp'])) {
+                $activeTrs = \App\Models\Travel\TravelRequest::where('source_type', 'spd')
+                    ->whereIn('status', ['pending', 'approved'])
+                    ->whereHas('passengers', fn ($q) => $q->where('employee_id', $employee->id))
+                    ->get();
+                $trService = app(\App\Services\Travel\TravelRequestService::class);
+                foreach ($activeTrs as $tr) {
+                    $trService->syncPassengersForRequest($tr);
+                }
+            }
         });
 
         return redirect()

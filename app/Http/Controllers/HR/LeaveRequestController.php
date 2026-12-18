@@ -166,6 +166,19 @@ class LeaveRequestController extends Controller
             );
         }
 
+        app(\App\Services\SystemActivityLogger::class)->log([
+            'module' => 'HR',
+            'feature' => 'Leave Request',
+            'action' => \App\Services\SystemActivityLogger::ACTION_SUBMIT,
+            'description' => "Pengajuan cuti #{$leaveRequest->id} dikirim untuk persetujuan manager.",
+            'subject' => $leaveRequest,
+            'status' => \App\Services\SystemActivityLogger::STATUS_SUCCESS,
+            'new_values' => [
+                'status' => $leaveRequest->status,
+                'total_days' => $leaveRequest->total_days,
+            ],
+        ]);
+
         return redirect()
             ->route('leave-requests.index')
             ->with('success', 'Leave request submitted successfully.');
@@ -361,6 +374,17 @@ class LeaveRequestController extends Controller
                     new LeaveApprovedHrNotification($leaveRequest)
                 );
 
+        app(\App\Services\SystemActivityLogger::class)->log([
+            'module' => 'HR',
+            'feature' => 'Leave Request',
+            'action' => \App\Services\SystemActivityLogger::ACTION_APPROVE,
+            'description' => "Leave request #{$leaveRequest->id} disetujui oleh manager.",
+            'subject' => $leaveRequest,
+            'status' => \App\Services\SystemActivityLogger::STATUS_SUCCESS,
+            'old_values' => ['status' => 'pending_manager'],
+            'new_values' => ['status' => $leaveRequest->status],
+        ]);
+
         return redirect()
             ->route('leave-approvals.index')
             ->with('success', 'Leave request approved successfully.');
@@ -461,6 +485,20 @@ class LeaveRequestController extends Controller
                     new LeaveRejectedEmployeeNotification($leaveRequest)
                 );
         }
+
+        app(\App\Services\SystemActivityLogger::class)->log([
+            'module' => 'HR',
+            'feature' => 'Leave Request',
+            'action' => \App\Services\SystemActivityLogger::ACTION_REJECT,
+            'description' => "Leave request #{$leaveRequest->id} ditolak oleh manager.",
+            'subject' => $leaveRequest,
+            'status' => \App\Services\SystemActivityLogger::STATUS_SUCCESS,
+            'old_values' => ['status' => 'pending_manager'],
+            'new_values' => [
+                'status' => $leaveRequest->status,
+                'manager_rejection_reason' => $leaveRequest->manager_rejection_reason,
+            ],
+        ]);
 
         return redirect()
             ->route('leave-approvals.index')

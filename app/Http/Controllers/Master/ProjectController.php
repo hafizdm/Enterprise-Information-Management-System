@@ -9,15 +9,33 @@ use App\Models\Employee;
 
 class ProjectController extends Controller
 {
+    public const ALLOWED_PER_PAGE = [10, 25, 50, 100];
+    public const DEFAULT_PER_PAGE = 10;
+
     /**
      * Display a listing of projects.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $projects = Project::latest()
-            ->paginate(10);
+        $perPage = (int) $request->query('per_page', self::DEFAULT_PER_PAGE);
+        if (!in_array($perPage, self::ALLOWED_PER_PAGE, true)) {
+            $perPage = self::DEFAULT_PER_PAGE;
+        }
 
-        return view('master.projects.index', compact('projects'));
+        $query = Project::with('approvalEmployee')->latest();
+        $projects = (clone $query)
+            ->paginate($perPage)
+            ->withQueryString();
+
+        if ($projects->lastPage() > 0 && $projects->currentPage() > $projects->lastPage()) {
+            $projects = (clone $query)
+                ->paginate($perPage, ['*'], 'page', $projects->lastPage())
+                ->withQueryString();
+        }
+
+        $allowedPerPage = self::ALLOWED_PER_PAGE;
+
+        return view('master.projects.index', compact('projects', 'perPage', 'allowedPerPage'));
     }
 
     /**

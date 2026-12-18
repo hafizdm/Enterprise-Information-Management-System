@@ -19,6 +19,7 @@ use App\Models\User;
 use App\Services\Travel\VendorLifecycleService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -223,6 +224,8 @@ class BookingAndTicketTest extends TestCase
 
     public function test_hrd_uploads_ticket_received_from_vendor_and_verifies_it(): void
     {
+        $this->travelRequest->update(['status' => 'booked']);
+
         $pkg = VendorQuotationPackage::create([
             'quotation_number' => 'QUO-202611-0010',
             'travel_inquiry_id' => $this->inquiry->id,
@@ -276,7 +279,7 @@ class BookingAndTicketTest extends TestCase
         ]);
 
         $this->assertEquals('ticket_issued', $booking->fresh()->status);
-        $this->assertEquals('ticket_issued', $this->travelRequest->fresh()->status);
+        $this->assertEquals('booked', $this->travelRequest->fresh()->status, 'Travel Request tetap booked selama booking belum verified');
 
         $ticket = TravelTicket::where('travel_booking_id', $booking->id)->first();
         Storage::disk('local')->assertExists($ticket->file_path);
@@ -289,6 +292,7 @@ class BookingAndTicketTest extends TestCase
 
         $this->assertTrue($ticket->fresh()->is_verified);
         $this->assertEquals('verified', $booking->fresh()->status);
+        $this->assertEquals('ticket_issued', $this->travelRequest->fresh()->status, 'Travel Request bertransisi ke ticket_issued setelah seluruh booking kategori terverifikasi');
 
         // 3. Test secure download by authorized user
         $downloadResponse = $this->actingAs($this->hrdUser)->get(route('travel.tickets.download', $ticket));
@@ -297,5 +301,89 @@ class BookingAndTicketTest extends TestCase
         // 4. Test unauthorized employee blocked from downloading ticket (403)
         $unauthorizedDownload = $this->actingAs($this->unauthorizedUser)->get(route('travel.tickets.download', $ticket));
         $unauthorizedDownload->assertStatus(403);
+    }
+
+    public function test_hrd_can_send_final_booking_confirmation_email_to_vendor(): void
+    {
+        $this->siteUser->update(['email' => 'site.requester@rapidinfrastruktur.com']);
+
+        Http::fake([
+            'https://login.microsoftonline.com/*/oauth2/v2.0/token' => Http::response([
+                'access_token' => 'mock-graph-token-12345',
+                'expires_in' => 3600,
+            ], 200),
+            'https://graph.microsoft.com/v1.0/users/*/messages' => Http::response([
+                'id' => 'mock-draft-bkg-01',
+                'conversationId' => 'mock-conv-bkg-01',
+            ], 201),
+            'https://graph.microsoft.com/v1.0/users/*/messages/*/send' => Http::response(null, 202),
+        ]);
+
+        $inquiry = TravelInquiry::create([
+            'inquiry_number' => 'INQ-202611-0099',
+            'travel_request_id' => $this->travelRequest->id,
+            'vendor_id' => $this->vendor->id,
+            'recipient_email' => 'booking@antavaya.co.id',
+            'sender_email' => 'mia@rapidinfrastruktur.com',
+            'graph_conversation_id' => 'conv-final-01',
+            'status' => 'quoted',
+            'created_by' => $this->hrdUser->id,
+        ]);
+
+        $this->travelRequest->update(['status' => 'booked']);
+
+        $pkg = VendorQuotationPackage::create([
+            'travel_inquiry_id' => $inquiry->id,
+            'vendor_id' => $this->vendor->id,
+            'quotation_number' => 'QUO-GARUDA-99',
+            'package_name' => 'Garuda Economy Flexi',
+            'total_estimated_cost' => 2500000,
+            'valid_until' => now()->addDay(),
+            'status' => 'selected',
+        ]);
+
+        $booking = TravelBooking::create([
+            'booking_number' => 'BKG-202611-0099',
+            'travel_request_id' => $this->travelRequest->id,
+            'vendor_id' => $this->vendor->id,
+            'vendor_quotation_package_id' => $pkg->id,
+            'status' => 'confirmed',
+            'total_actual_amount' => 2500000,
+            'confirmed_at' => now(),
+            'confirmed_by' => $this->hrdUser->id,
+        ]);
+
+        TravelBookingService::create([
+            'travel_booking_id' => $booking->id,
+            'service_type' => 'flight',
+            'service_name' => 'Garuda GA-582',
+            'actual_cost' => 2500000,
+            'status' => 'booked',
+        ]);
+
+        $response = $this->actingAs($this->hrdUser)->post(
+            route('travel.bookings.send-final-confirmation', $booking),
+            ['notes' => 'Tolong proses e-ticket secepatnya.']
+        );
+        $response->assertStatus(302);
+        $response->assertSessionHas('success');
+
+        $this->assertDatabaseHas('vendor_email_messages', [
+            'travel_booking_id' => $booking->id,
+            'direction' => 'outbound',
+            'sender_email' => 'mia@rapidinfrastruktur.com',
+            'recipient_email' => 'booking@antavaya.co.id',
+        ]);
+
+        Http::assertSent(function (\Illuminate\Http\Client\Request $request) {
+            if (!str_contains($request->url(), 'messages') || str_contains($request->url(), 'send')) {
+                return false;
+            }
+            $data = $request->data();
+            return ($data['from']['emailAddress']['address'] ?? null) === 'mia@rapidinfrastruktur.com'
+                && ($data['sender']['emailAddress']['address'] ?? null) === 'mia@rapidinfrastruktur.com'
+                && ($data['toRecipients'][0]['emailAddress']['address'] ?? null) === 'booking@antavaya.co.id'
+                && ($data['ccRecipients'][0]['emailAddress']['address'] ?? null) === 'site.requester@rapidinfrastruktur.com';
+        });
     }
 }

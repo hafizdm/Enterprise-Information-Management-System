@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\SystemActivityLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
@@ -48,6 +49,15 @@ class AuthController extends Controller
 
             RateLimiter::hit($throttleKey, 60);
 
+            app(SystemActivityLogger::class)->logAuth(
+                action: SystemActivityLogger::ACTION_LOGIN_FAILED,
+                status: SystemActivityLogger::STATUS_FAILED,
+                description: "Percobaan login gagal untuk username '{$credentials['username']}'.",
+                actor: null,
+                properties: ['username' => $credentials['username']],
+                request: $request
+            );
+
             throw ValidationException::withMessages([
                 'username' => 'Username atau password salah.',
             ]);
@@ -58,6 +68,15 @@ class AuthController extends Controller
         $request->session()->regenerate();
 
         $user = Auth::user();
+
+        app(SystemActivityLogger::class)->logAuth(
+            action: SystemActivityLogger::ACTION_LOGIN,
+            status: SystemActivityLogger::STATUS_SUCCESS,
+            description: "User '{$user->username}' berhasil login.",
+            actor: $user,
+            properties: ['username' => $user->username],
+            request: $request
+        );
 
 
         if ($user->must_change_password) {
@@ -97,6 +116,19 @@ class AuthController extends Controller
      */
     public function logout(Request $request)
     {
+        $user = $request->user();
+
+        if ($user) {
+            app(SystemActivityLogger::class)->logAuth(
+                action: SystemActivityLogger::ACTION_LOGOUT,
+                status: SystemActivityLogger::STATUS_SUCCESS,
+                description: "User '{$user->username}' logout.",
+                actor: $user,
+                properties: ['username' => $user->username],
+                request: $request
+            );
+        }
+
         Auth::logout();
 
         $request->session()->invalidate();

@@ -60,6 +60,11 @@ class VendorQuotationPackage extends Model
         return $this->hasOne(TravelBooking::class, 'vendor_quotation_package_id');
     }
 
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(TravelBooking::class, 'vendor_quotation_package_id');
+    }
+
     public static function generateQuotationNumber(): string
     {
         $yearMonth = date('Ym');

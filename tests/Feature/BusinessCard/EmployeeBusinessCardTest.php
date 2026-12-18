@@ -289,7 +289,7 @@ class EmployeeBusinessCardTest extends TestCase
         $this->assertTrue(\Illuminate\Support\Facades\Schema::hasTable('employee_business_cards'));
 
         \Illuminate\Support\Facades\Artisan::call('migrate:rollback', [
-            '--step' => 1,
+            '--path' => 'database/migrations/2026_11_11_110000_create_employee_business_cards_table.php',
         ]);
 
         $this->assertFalse(\Illuminate\Support\Facades\Schema::hasTable('employee_business_cards'));

@@ -63,10 +63,10 @@ class MasterVendorTest extends TestCase
         $response->assertStatus(403);
     }
 
-    public function test_system_admin_without_travel_permission_cannot_access_vendor_management(): void
+    public function test_system_admin_can_access_vendor_management(): void
     {
         $response = $this->actingAs($this->adminUser)->get(route('travel.vendors.index'));
-        $response->assertStatus(403);
+        $response->assertStatus(200);
     }
 
     public function test_authorized_hrd_user_can_view_vendor_list(): void
@@ -84,8 +84,14 @@ class MasterVendorTest extends TestCase
         $response->assertSee('VEND-01');
     }
 
-    public function test_authorized_hrd_user_can_create_new_vendor(): void
+    public function test_authorized_admin_user_can_create_new_vendor(): void
     {
+        // HRD cannot create vendor (403)
+        $this->actingAs($this->hrdUser)->post(route('travel.vendors.store'), [
+            'code' => 'VEND-FAIL',
+            'name' => 'Fail Vendor',
+        ])->assertStatus(403);
+
         $payload = [
             'code' => 'VEND-BAYU',
             'name' => 'PT Bayu Buana Travel',
@@ -97,7 +103,7 @@ class MasterVendorTest extends TestCase
             'notes' => 'Rekanan korporat rute domestik & internasional',
         ];
 
-        $response = $this->actingAs($this->hrdUser)->post(route('travel.vendors.store'), $payload);
+        $response = $this->actingAs($this->adminUser)->post(route('travel.vendors.store'), $payload);
         $response->assertStatus(302);
 
         $this->assertDatabaseHas('vendors', [
@@ -107,7 +113,7 @@ class MasterVendorTest extends TestCase
         ]);
     }
 
-    public function test_authorized_hrd_user_can_update_vendor(): void
+    public function test_authorized_admin_user_can_update_vendor(): void
     {
         $vendor = Vendor::create([
             'code' => 'VEND-PWT',
@@ -128,7 +134,11 @@ class MasterVendorTest extends TestCase
             'notes' => 'Data diperbarui',
         ];
 
-        $response = $this->actingAs($this->hrdUser)->put(route('travel.vendors.update', $vendor), $payload);
+        // HRD cannot update vendor (403)
+        $this->actingAs($this->hrdUser)->put(route('travel.vendors.update', $vendor), $payload)
+            ->assertStatus(403);
+
+        $response = $this->actingAs($this->adminUser)->put(route('travel.vendors.update', $vendor), $payload);
         $response->assertStatus(302);
 
         $this->assertDatabaseHas('vendors', [
@@ -155,8 +165,14 @@ class MasterVendorTest extends TestCase
             'is_active' => false,
         ]);
 
-        // 1. Activate Vendor A
-        $responseA = $this->actingAs($this->hrdUser)->post(route('travel.vendors.activate', $vendorA), [
+        // HRD cannot activate vendor (403)
+        $this->actingAs($this->hrdUser)->post(route('travel.vendors.activate', $vendorA), [
+            'effective_date' => '2026-11-01',
+            'reason' => 'Unauthorized HRD activation attempt',
+        ])->assertStatus(403);
+
+        // 1. Activate Vendor A by Admin
+        $responseA = $this->actingAs($this->adminUser)->post(route('travel.vendors.activate', $vendorA), [
             'effective_date' => '2026-11-01',
             'reason' => 'Penunjukan rekanan periode 2026',
         ]);
@@ -171,12 +187,12 @@ class MasterVendorTest extends TestCase
         $this->assertDatabaseHas('vendor_active_histories', [
             'vendor_id' => $vendorA->id,
             'deactivated_date' => null,
-            'changed_by' => $this->hrdUser->id,
+            'changed_by' => $this->adminUser->id,
         ]);
         $this->assertEquals('2026-11-01', \App\Models\Travel\VendorActiveHistory::where('vendor_id', $vendorA->id)->value('effective_date')->format('Y-m-d'));
 
         // 2. Activate Vendor B (Vendor A must be automatically deactivated)
-        $responseB = $this->actingAs($this->hrdUser)->post(route('travel.vendors.activate', $vendorB), [
+        $responseB = $this->actingAs($this->adminUser)->post(route('travel.vendors.activate', $vendorB), [
             'effective_date' => '2026-11-15',
             'reason' => 'Pergantian rekanan utama baru',
         ]);
@@ -194,13 +210,14 @@ class MasterVendorTest extends TestCase
         // Check Vendor A history is closed
         $this->assertDatabaseHas('vendor_active_histories', [
             'vendor_id' => $vendorA->id,
+            'deactivated_date' => '2026-11-15',
         ]);
-        $this->assertNotNull(\App\Models\Travel\VendorActiveHistory::where('vendor_id', $vendorA->id)->first()->deactivated_date);
 
-        // Check Vendor B history is opened
+        // Check Vendor B history is created
         $this->assertDatabaseHas('vendor_active_histories', [
             'vendor_id' => $vendorB->id,
             'deactivated_date' => null,
+            'changed_by' => $this->adminUser->id,
         ]);
         $this->assertEquals('2026-11-15', \App\Models\Travel\VendorActiveHistory::where('vendor_id', $vendorB->id)->value('effective_date')->format('Y-m-d'));
     }

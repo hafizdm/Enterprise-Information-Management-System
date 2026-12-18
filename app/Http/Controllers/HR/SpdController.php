@@ -136,6 +136,23 @@ class SpdController extends Controller
                 'in:car,plane,ship,other',
             ],
 
+            'preferred_airline' => [
+                'nullable',
+                'string',
+                'max:100',
+            ],
+
+            'preferred_hotel' => [
+                'nullable',
+                'string',
+                'max:100',
+            ],
+
+            'ticket_booking_plan' => [
+                'nullable',
+                'in:pp,one_way',
+            ],
+
             'advance_payment' => [
                 'required',
                 'boolean',
@@ -162,16 +179,18 @@ class SpdController extends Controller
 
         $lockName = 'eims_spd_numbering_' . $documentYear;
 
-        $lockResult = DB::selectOne(
-            'SELECT GET_LOCK(?, 10) AS acquired',
-            [$lockName]
-        );
+        if (DB::connection()->getDriverName() === 'mysql') {
+            $lockResult = DB::selectOne(
+                'SELECT GET_LOCK(?, 10) AS acquired',
+                [$lockName]
+            );
 
-        abort_unless(
-            $lockResult && (int) $lockResult->acquired === 1,
-            503,
-            'The system is currently generating another SPD number. Please try again.'
-        );
+            abort_unless(
+                $lockResult && (int) $lockResult->acquired === 1,
+                503,
+                'The system is currently generating another SPD number. Please try again.'
+            );
+        }
 
         try {
 
@@ -393,6 +412,12 @@ class SpdController extends Controller
 
                     'transportation' => $validated['transportation'],
 
+                    'preferred_airline' => !empty($validated['preferred_airline']) ? trim($validated['preferred_airline']) : null,
+
+                    'preferred_hotel' => !empty($validated['preferred_hotel']) ? trim($validated['preferred_hotel']) : null,
+
+                    'ticket_booking_plan' => $validated['ticket_booking_plan'] ?? 'pp',
+
                     'advance_payment' => $validated['advance_payment'],
 
                     'note' => $validated['note'] ?? null,
@@ -425,10 +450,12 @@ class SpdController extends Controller
             |--------------------------------------------------------------------------
             */
 
-            DB::select(
-                'SELECT RELEASE_LOCK(?)',
-                [$lockName]
-            );
+            if (DB::connection()->getDriverName() === 'mysql') {
+                DB::select(
+                    'SELECT RELEASE_LOCK(?)',
+                    [$lockName]
+                );
+            }
         }
 
         /*

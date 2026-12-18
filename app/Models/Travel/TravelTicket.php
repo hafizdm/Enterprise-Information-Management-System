@@ -13,8 +13,10 @@ class TravelTicket extends Model
     protected $fillable = [
         'ticket_number',
         'travel_booking_id',
+        'travel_request_passenger_id',
         'travel_booking_service_id',
         'ticket_type',
+        'trip_direction',
         'file_path',
         'file_name',
         'file_size',
@@ -41,9 +43,19 @@ class TravelTicket extends Model
         return $this->belongsTo(TravelBooking::class, 'travel_booking_id');
     }
 
+    public function passenger(): BelongsTo
+    {
+        return $this->belongsTo(TravelRequestPassenger::class, 'travel_request_passenger_id');
+    }
+
     public function bookingService(): BelongsTo
     {
         return $this->belongsTo(TravelBookingService::class, 'travel_booking_service_id');
+    }
+
+    public function travelOrder(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(TravelOrder::class, 'travel_ticket_id');
     }
 
     public function uploadedBy(): BelongsTo

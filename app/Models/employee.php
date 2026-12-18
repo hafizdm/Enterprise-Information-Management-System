@@ -22,6 +22,7 @@ class Employee extends Model
         'gender',
         'email',
         'phone_number',
+        'nik_ktp',
         'npwp',
         'bpjs_health',
         'bpjs_employment',

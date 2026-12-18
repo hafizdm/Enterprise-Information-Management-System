@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\LeaveRequest;
+use App\Services\Travel\MicrosoftGraphMailService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -10,6 +11,8 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\HtmlString;
+use Symfony\Component\Mime\Address;
+use Symfony\Component\Mime\Email;
 
 class LeaveSubmittedNotification extends Notification implements ShouldQueue
 {
@@ -108,7 +111,15 @@ class LeaveSubmittedNotification extends Notification implements ShouldQueue
             . '</div>'
         );
 
+        $graphMailService = app(MicrosoftGraphMailService::class);
+        $senderEmail = $graphMailService->getNotificationMailbox();
+        $senderName = $graphMailService->getNotificationSenderName();
+
         return (new MailMessage)
+            ->from($senderEmail, $senderName)
+            ->withSymfonyMessage(function (Email $email) use ($senderEmail, $senderName): void {
+                $email->sender(new Address($senderEmail, $senderName));
+            })
             ->subject(
                 '[EIMS] Leave Request - ' .
                 $employee->full_name .

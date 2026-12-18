@@ -443,6 +443,73 @@
                         >
                     </div>
 
+                    {{-- Preferred Airline (Optional) --}}
+                    <div class="col-md-4">
+                        <label for="preferred_airline" class="form-label fw-semibold">
+                            Maskapai yang Diinginkan <span class="text-muted fw-normal">(Opsional)</span>
+                        </label>
+                        <input
+                            type="text"
+                            name="preferred_airline"
+                            id="preferred_airline"
+                            class="form-control @error('preferred_airline') is-invalid @enderror"
+                            value="{{ old('preferred_airline') }}"
+                            placeholder="Contoh: Garuda Indonesia, Citilink"
+                            maxlength="100"
+                        >
+                        @error('preferred_airline')
+                            <div class="invalid-feedback">
+                                {{ $message }}
+                            </div>
+                        @enderror
+                    </div>
+
+                    {{-- Preferred Hotel (Optional) --}}
+                    <div class="col-md-4">
+                        <label for="preferred_hotel" class="form-label fw-semibold">
+                            Nama Hotel yang Diinginkan <span class="text-muted fw-normal">(Opsional)</span>
+                        </label>
+                        <input
+                            type="text"
+                            name="preferred_hotel"
+                            id="preferred_hotel"
+                            class="form-control @error('preferred_hotel') is-invalid @enderror"
+                            value="{{ old('preferred_hotel') }}"
+                            placeholder="Contoh: Hotel Santika Premiere, Aston"
+                            maxlength="100"
+                        >
+                        @error('preferred_hotel')
+                            <div class="invalid-feedback">
+                                {{ $message }}
+                            </div>
+                        @enderror
+                    </div>
+
+                    {{-- Rencana Pemesanan Tiket --}}
+                    <div class="col-md-6">
+                        <label for="ticket_booking_plan" class="form-label fw-semibold">
+                            Rencana Pemesanan Tiket <span class="text-danger">*</span>
+                        </label>
+                        <select
+                            name="ticket_booking_plan"
+                            id="ticket_booking_plan"
+                            class="form-select @error('ticket_booking_plan') is-invalid @enderror"
+                            required
+                        >
+                            <option value="pp" @selected(old('ticket_booking_plan', 'pp') === 'pp')>
+                                PP (Tiket Berangkat dan Pulang)
+                            </option>
+                            <option value="one_way" @selected(old('ticket_booking_plan') === 'one_way')>
+                                One Way (Tiket Berangkat Saja)
+                            </option>
+                        </select>
+                        @error('ticket_booking_plan')
+                            <div class="invalid-feedback">
+                                {{ $message }}
+                            </div>
+                        @enderror
+                    </div>
+
                 </div>
 
             </div>

@@ -41,4 +41,16 @@ return [
         'client_secret' => env('MAIL_CLIENT_SECRET'),
     ],
 
+    'travel' => [
+        'vendor_mailbox' => env('MAIL_VENDOR_ADDRESS', 'mia@rapidinfrastruktur.com'),
+        'vendor_sender_name' => env('MAIL_VENDOR_NAME', 'HR/GA Head Office - PT Rapid Infrastruktur Indonesia'),
+        'ho_mailbox' => env('MAIL_VENDOR_ADDRESS', 'mia@rapidinfrastruktur.com'),
+        'ho_sender_name' => env('MAIL_VENDOR_NAME', 'HR/GA Head Office - PT Rapid Infrastruktur Indonesia'),
+    ],
+
+    'notification' => [
+        'mailbox' => env('MAIL_NOTIFICATION_ADDRESS', 'eims-notification@rapidinfrastruktur.com'),
+        'sender_name' => env('MAIL_NOTIFICATION_NAME', 'EIMS Notification'),
+    ],
+
 ];

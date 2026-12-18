@@ -9,13 +9,30 @@ use Illuminate\Http\Request;
 
 class PositionController extends Controller
 {
-    public function index()
-    {
-        $positions = Position::with('division')
-            ->latest()
-            ->paginate(5);
+    public const ALLOWED_PER_PAGE = [10, 25, 50, 100];
+    public const DEFAULT_PER_PAGE = 10;
 
-        return view('master.positions.index', compact('positions'));
+    public function index(Request $request)
+    {
+        $perPage = (int) $request->query('per_page', self::DEFAULT_PER_PAGE);
+        if (!in_array($perPage, self::ALLOWED_PER_PAGE, true)) {
+            $perPage = self::DEFAULT_PER_PAGE;
+        }
+
+        $query = Position::with('division')->latest();
+        $positions = (clone $query)
+            ->paginate($perPage)
+            ->withQueryString();
+
+        if ($positions->lastPage() > 0 && $positions->currentPage() > $positions->lastPage()) {
+            $positions = (clone $query)
+                ->paginate($perPage, ['*'], 'page', $positions->lastPage())
+                ->withQueryString();
+        }
+
+        $allowedPerPage = self::ALLOWED_PER_PAGE;
+
+        return view('master.positions.index', compact('positions', 'perPage', 'allowedPerPage'));
     }
 
     public function create()

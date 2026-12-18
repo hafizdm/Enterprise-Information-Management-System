@@ -9,14 +9,32 @@ use Illuminate\Validation\Rule;
 
 class DivisionController extends Controller
 {
+    private const ALLOWED_PER_PAGE = [10, 25, 50, 100];
+    private const DEFAULT_PER_PAGE = 10;
+
     /**
      * Display a listing of divisions.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $divisions = Division::latest()->get();
+        $perPage = (int) $request->input('per_page', self::DEFAULT_PER_PAGE);
+        if (!in_array($perPage, self::ALLOWED_PER_PAGE, true)) {
+            $perPage = self::DEFAULT_PER_PAGE;
+        }
 
-        return view('master.divisions.index', compact('divisions'));
+        $divisions = Division::latest()->paginate($perPage)->withQueryString();
+
+        if ($divisions->lastPage() > 0 && $divisions->currentPage() > $divisions->lastPage()) {
+            $divisions = Division::latest()
+                ->paginate($perPage, ['*'], 'page', $divisions->lastPage())
+                ->withQueryString();
+        }
+
+        return view('master.divisions.index', [
+            'divisions' => $divisions,
+            'perPage' => $perPage,
+            'allowedPerPage' => self::ALLOWED_PER_PAGE,
+        ]);
     }
 
     /**

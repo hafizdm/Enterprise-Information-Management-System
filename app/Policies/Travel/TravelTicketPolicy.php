@@ -10,12 +10,30 @@ class TravelTicketPolicy
 {
     public function view(User $user, TravelTicket $ticket): bool
     {
-        if ($user->can('travel.manage') || $user->can('travel.verify-ticket') || $user->can('travel.view-queue')) {
+        if ($user->can('travel.manage') || $user->hasRole('HRD') || $user->hasRole(['Super Admin', 'Admin', 'Management'])) {
             return true;
         }
 
-        if ($user->can('travel.site-request')) {
-            return $ticket->booking && $ticket->booking->travelRequest && $ticket->booking->travelRequest->created_by === $user->id;
+        $tr = $ticket->booking?->travelRequest;
+        if (!$tr) {
+            return false;
+        }
+
+        if ($user->can('travel.site-request') || $user->hasRole('HR/GA Site')) {
+            return $tr->source_type === 'project' && $tr->created_by === $user->id;
+        }
+
+        // Allow passenger / employee (single or merged SPDs) to view/download their ticket
+        if ($user->employee) {
+            if ($tr->spd && $tr->spd->employee_id === $user->employee->id) {
+                return true;
+            }
+            if ($tr->spds()->where('spds.employee_id', $user->employee->id)->exists()) {
+                return true;
+            }
+            if ($tr->passengers()->where('employee_id', $user->employee->id)->exists()) {
+                return true;
+            }
         }
 
         return false;
@@ -27,11 +45,15 @@ class TravelTicketPolicy
             return false;
         }
 
-        return $user->can('travel.verify-ticket') || $user->can('travel.manage');
+        return $user->can('travel.verify-ticket') ||
+            $user->can('travel.manage') ||
+            $user->hasRole('HRD');
     }
 
     public function verify(User $user, TravelTicket $ticket): bool
     {
-        return $user->can('travel.verify-ticket') || $user->can('travel.manage');
+        return $user->can('travel.verify-ticket') ||
+            $user->can('travel.manage') ||
+            $user->hasRole('HRD');
     }
 }

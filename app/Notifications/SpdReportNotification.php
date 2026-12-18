@@ -3,12 +3,15 @@
 namespace App\Notifications;
 
 use App\Models\SpdReport;
+use App\Services\Travel\MicrosoftGraphMailService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\Mime\Address;
+use Symfony\Component\Mime\Email;
 
 
 class SpdReportNotification extends Notification implements ShouldQueue
@@ -91,7 +94,15 @@ class SpdReportNotification extends Notification implements ShouldQueue
             ['spdReport' => $report]
         );
 
+        $graphMailService = app(MicrosoftGraphMailService::class);
+        $senderEmail = $graphMailService->getNotificationMailbox();
+        $senderName = $graphMailService->getNotificationSenderName();
+
         $mail = (new MailMessage)
+            ->from($senderEmail, $senderName)
+            ->withSymfonyMessage(function (Email $email) use ($senderEmail, $senderName): void {
+                $email->sender(new Address($senderEmail, $senderName));
+            })
             ->subject($subject)
             ->view('emails.spd-report', [
                 'isApprovalRequest' => $isApprovalRequest,

@@ -95,6 +95,21 @@ class RolePermissionSeeder extends Seeder
             'travel.review-quotation',
             'travel.final-booking',
             'travel.verify-ticket',
+            'travel.rfp-view',
+            'travel.rfp-create',
+            'travel.rfp-manage',
+            'travel.rfp-monitor',
+            'travel.rfp-mark-paid',
+            'travel.vendor-credit-limit-view',
+            'travel.vendor-credit-limit-manage',
+            'travel.finance-dashboard-view',
+            'travel.vendor-payment-report-view',
+            'travel.vendor-outstanding-report-view',
+
+            // Dynamic Notification Setting & System Activity Log (System Administrator only)
+            'notification-setting.view',
+            'notification-setting.manage',
+            'system-activity-log.view',
         ];
 
         foreach ($permissions as $permission) {
@@ -119,6 +134,7 @@ class RolePermissionSeeder extends Seeder
             'Document Control',
             'Board of Director',
             'HR/GA Site',
+            'GA HO',
         ];
 
         foreach ($roles as $role) {
@@ -134,17 +150,24 @@ class RolePermissionSeeder extends Seeder
         |--------------------------------------------------------------------------
         */
 
-        // Travel permissions are reserved for HRD and HR/GA Site, NOT System Administrator
+        // Travel operational permissions (booking queues, RFP lifecycle) and executive finance dashboard reserved for HRD, GA HO, Site, Finance, and BOD
         $travelOperationalPermissions = [
             'travel.view-queue',
             'travel.site-request',
             'travel.select-quotation',
             'travel.manage',
-            'travel.vendor-manage',
             'travel.inquiry',
             'travel.review-quotation',
             'travel.final-booking',
             'travel.verify-ticket',
+            'travel.rfp-view',
+            'travel.rfp-create',
+            'travel.rfp-manage',
+            'travel.rfp-monitor',
+            'travel.rfp-mark-paid',
+            'travel.finance-dashboard-view',
+            'travel.vendor-payment-report-view',
+            'travel.vendor-outstanding-report-view',
         ];
 
         $rolePermissions = [
@@ -206,6 +229,14 @@ class RolePermissionSeeder extends Seeder
 
                 'report.view',
                 'report.export',
+
+                'travel.rfp-view',
+                'travel.rfp-monitor',
+                'travel.rfp-mark-paid',
+                'travel.vendor-credit-limit-view',
+                'travel.finance-dashboard-view',
+                'travel.vendor-payment-report-view',
+                'travel.vendor-outstanding-report-view',
             ],
 
             'HRD' => [
@@ -229,13 +260,23 @@ class RolePermissionSeeder extends Seeder
 
                 'travel.view-queue',
                 'travel.manage',
-                'travel.vendor-manage',
                 'travel.inquiry',
                 'travel.review-quotation',
                 'travel.final-booking',
                 'travel.verify-ticket',
                 'travel.site-request',
                 'travel.select-quotation',
+                'travel.vendor-credit-limit-view',
+            ],
+
+            'GA HO' => [
+                'dashboard.view',
+                'employee.view-own',
+                'spd.view-own',
+                'travel.rfp-view',
+                'travel.rfp-create',
+                'travel.rfp-manage',
+                'travel.vendor-credit-limit-view',
             ],
 
             'Document Control' => [
@@ -257,6 +298,8 @@ class RolePermissionSeeder extends Seeder
 
                 'report.view',
                 'report.export',
+
+                'travel.finance-dashboard-view',
             ],
 
             'HR/GA Site' => [

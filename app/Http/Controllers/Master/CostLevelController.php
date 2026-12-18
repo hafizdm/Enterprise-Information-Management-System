@@ -9,7 +9,10 @@ use Illuminate\Validation\Rule;
 
 class CostLevelController extends Controller
 {
-    public function index()
+    public const ALLOWED_PER_PAGE = [10, 25, 50, 100];
+    public const DEFAULT_PER_PAGE = 10;
+
+    public function index(Request $request)
     {
         abort_unless(
             auth()->user()->can('cost-level.view'),
@@ -17,9 +20,25 @@ class CostLevelController extends Controller
             'You are not authorized to view cost levels.'
         );
 
-        $costLevels = CostLevel::orderBy('name')->paginate(10);
+        $perPage = (int) $request->query('per_page', self::DEFAULT_PER_PAGE);
+        if (!in_array($perPage, self::ALLOWED_PER_PAGE, true)) {
+            $perPage = self::DEFAULT_PER_PAGE;
+        }
 
-        return view('master.cost_levels.index', compact('costLevels'));
+        $query = CostLevel::orderBy('name');
+        $costLevels = (clone $query)
+            ->paginate($perPage)
+            ->withQueryString();
+
+        if ($costLevels->lastPage() > 0 && $costLevels->currentPage() > $costLevels->lastPage()) {
+            $costLevels = (clone $query)
+                ->paginate($perPage, ['*'], 'page', $costLevels->lastPage())
+                ->withQueryString();
+        }
+
+        $allowedPerPage = self::ALLOWED_PER_PAGE;
+
+        return view('master.cost_levels.index', compact('costLevels', 'perPage', 'allowedPerPage'));
     }
 
     public function create()

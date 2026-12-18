@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\SystemActivityLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use App\Models\Employee;
@@ -14,6 +15,9 @@ use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
+    public const ALLOWED_PER_PAGE = [10, 25, 50, 100];
+    public const DEFAULT_PER_PAGE = 10;
+
     /**
      * Display a listing of users.
      */
@@ -22,8 +26,12 @@ class UserController extends Controller
         Gate::authorize('viewAny', User::class);
 
         $search = $request->input('search');
+        $perPage = (int) $request->query('per_page', self::DEFAULT_PER_PAGE);
+        if (!in_array($perPage, self::ALLOWED_PER_PAGE, true)) {
+            $perPage = self::DEFAULT_PER_PAGE;
+        }
 
-        $users = User::with([
+        $query = User::with([
                 'employee',
                 'roles',
             ])
@@ -36,13 +44,25 @@ class UserController extends Controller
                         });
                 });
             })
-            ->latest()
-            ->paginate(10)
+            ->latest();
+
+        $users = (clone $query)
+            ->paginate($perPage)
             ->withQueryString();
+
+        if ($users->lastPage() > 0 && $users->currentPage() > $users->lastPage()) {
+            $users = (clone $query)
+                ->paginate($perPage, ['*'], 'page', $users->lastPage())
+                ->withQueryString();
+        }
+
+        $allowedPerPage = self::ALLOWED_PER_PAGE;
 
         return view('admin.users.index', compact(
             'users',
-            'search'
+            'search',
+            'perPage',
+            'allowedPerPage'
         ));
     }
 
@@ -129,6 +149,21 @@ class UserController extends Controller
             ]);
 
             $user->syncRoles($validated['roles']);
+
+            app(SystemActivityLogger::class)->log([
+                'module' => 'User Management',
+                'feature' => 'Users & Roles',
+                'action' => SystemActivityLogger::ACTION_CREATE,
+                'description' => "Membuat user '{$user->username}' dengan role " . implode(', ', $validated['roles']) . '.',
+                'subject' => $user,
+                'status' => SystemActivityLogger::STATUS_SUCCESS,
+                'new_values' => [
+                    'username' => $user->username,
+                    'employee_id' => $user->employee_id,
+                    'is_active' => (bool) $user->is_active,
+                    'roles' => $validated['roles'],
+                ],
+            ]);
         });
 
         return redirect()
@@ -216,6 +251,11 @@ class UserController extends Controller
         ]);
 
         DB::transaction(function () use ($validated, $user) {
+            $oldValues = [
+                'username' => $user->username,
+                'is_active' => (bool) $user->is_active,
+                'roles' => $user->getRoleNames()->values()->all(),
+            ];
 
             $data = [
                 'username' => $validated['username'],
@@ -230,6 +270,22 @@ class UserController extends Controller
             $user->update($data);
 
             $user->syncRoles($validated['roles']);
+
+            app(SystemActivityLogger::class)->log([
+                'module' => 'User Management',
+                'feature' => 'Users & Roles',
+                'action' => SystemActivityLogger::ACTION_UPDATE,
+                'description' => "Memperbarui user '{$user->username}' (roles: " . implode(', ', $validated['roles']) . ').',
+                'subject' => $user,
+                'status' => SystemActivityLogger::STATUS_SUCCESS,
+                'old_values' => $oldValues,
+                'new_values' => [
+                    'username' => $user->username,
+                    'is_active' => (bool) $user->is_active,
+                    'roles' => $validated['roles'],
+                    'password_reset' => !empty($validated['password']),
+                ],
+            ]);
         });
 
         return redirect()

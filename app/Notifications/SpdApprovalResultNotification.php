@@ -3,12 +3,15 @@
 namespace App\Notifications;
 
 use App\Models\Spd;
+use App\Services\Travel\MicrosoftGraphMailService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
+use Symfony\Component\Mime\Address;
+use Symfony\Component\Mime\Email;
 
 class SpdApprovalResultNotification extends Notification implements ShouldQueue
 {
@@ -112,7 +115,15 @@ class SpdApprovalResultNotification extends Notification implements ShouldQueue
             ['spd' => $this->spd]
         );
 
+        $graphMailService = app(MicrosoftGraphMailService::class);
+        $senderEmail = $graphMailService->getNotificationMailbox();
+        $senderName = $graphMailService->getNotificationSenderName();
+
         return (new MailMessage)
+            ->from($senderEmail, $senderName)
+            ->withSymfonyMessage(function (Email $email) use ($senderEmail, $senderName): void {
+                $email->sender(new Address($senderEmail, $senderName));
+            })
             ->subject($subject)
             ->view('emails.spd-approval', [
                 'spd' => $this->spd,

@@ -55,6 +55,11 @@ class User extends Authenticatable
         return $this->user_type === 'internal' && $this->vendor_id === null;
     }
 
+    public function getFullNameAttribute(): ?string
+    {
+        return $this->employee?->full_name ?? $this->vendor?->name ?? null;
+    }
+
     public function routeNotificationForMail($notification)
     {
         return $this->employee?->email ?? $this->email ?? $this->vendor?->email;

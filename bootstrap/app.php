@@ -26,4 +26,18 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        $exceptions->render(function (\Illuminate\Http\Exceptions\PostTooLargeException $e, Request $request) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => 'Ukuran file melebihi batas maksimal 10 MB. Silakan kompres file atau pilih file lain.',
+                ], 413);
+            }
+
+            return redirect()->back()
+                ->withInput($request->except(['invoice_file', 'ticket_file']))
+                ->withErrors([
+                    'invoice_file' => 'Ukuran file melebihi batas maksimal 10 MB. Silakan kompres file atau pilih file lain.',
+                ]);
+        });
     })->create();

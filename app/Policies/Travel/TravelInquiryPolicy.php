@@ -16,12 +16,14 @@ class TravelInquiryPolicy
 
     public function view(User $user, TravelInquiry $inquiry): bool
     {
-        if ($user->can('travel.manage') || $user->can('travel.inquiry') || $user->can('travel.view-queue')) {
+        if ($user->can('travel.manage') || $user->hasRole('HRD')) {
             return true;
         }
 
-        if ($user->can('travel.site-request')) {
-            return $inquiry->travelRequest && $inquiry->travelRequest->created_by === $user->id;
+        if ($user->can('travel.site-request') || $user->hasRole('HR/GA Site')) {
+            return $inquiry->travelRequest
+                && $inquiry->travelRequest->source_type === 'project'
+                && $inquiry->travelRequest->created_by === $user->id;
         }
 
         return false;
@@ -30,15 +32,82 @@ class TravelInquiryPolicy
     public function create(User $user): bool
     {
         return $user->can('travel.inquiry') ||
-            $user->can('travel.manage');
+            $user->can('travel.manage') ||
+            $user->hasRole('HRD');
+    }
+
+    public function resend(User $user, TravelInquiry $inquiry): bool
+    {
+        if (in_array($inquiry->status, ['cancelled', 'expired'], true)) {
+            return false;
+        }
+
+        return $user->can('travel.inquiry') ||
+            $user->can('travel.manage') ||
+            $user->hasRole('HRD');
     }
 
     public function createQuotation(User $user, TravelInquiry $inquiry): bool
     {
-        if (!in_array($inquiry->status, ['sent', 'quoted'])) {
+        if (in_array($inquiry->status, ['cancelled', 'expired', 'quoted'], true)) {
             return false;
         }
 
-        return $user->can('travel.review-quotation') || $user->can('travel.manage');
+        if ($inquiry->quotations()->where('status', 'selected')->exists()) {
+            return false;
+        }
+
+        return $user->can('travel.review-quotation') ||
+            $user->can('travel.manage') ||
+            $user->hasRole('HRD');
+    }
+
+    public function revision(User $user, TravelInquiry $inquiry): bool
+    {
+        if (!in_array($inquiry->status, ['vendor_replied', 'needs_manual_review'], true)) {
+            return false;
+        }
+
+        return $user->can('travel.inquiry') ||
+            $user->can('travel.manage') ||
+            $user->hasRole('HRD');
+    }
+
+    public function reject(User $user, TravelInquiry $inquiry): bool
+    {
+        if (in_array($inquiry->status, ['cancelled', 'expired'], true)) {
+            return false;
+        }
+
+        // Once a quotation is selected or booking for this category is confirmed, inquiry can no longer be rejected
+        if ($inquiry->quotations()->where('status', 'selected')->exists()) {
+            return false;
+        }
+
+        if ($inquiry->travelRequest) {
+            $bkgQuery = $inquiry->travelRequest->bookings()
+                ->whereIn('status', ['confirmed', 'partially_issued', 'ticket_issued', 'verified', 'completed']);
+            if ($inquiry->service_category) {
+                $bkgQuery->where('service_category', $inquiry->service_category);
+            }
+            if ($bkgQuery->exists()) {
+                return false;
+            }
+        }
+
+        return $user->can('travel.inquiry') ||
+            $user->can('travel.manage') ||
+            $user->hasRole('HRD');
+    }
+
+    public function poll(User $user, TravelInquiry $inquiry): bool
+    {
+        if (in_array($inquiry->status, ['cancelled', 'expired'], true)) {
+            return false;
+        }
+
+        return $user->can('travel.inquiry') ||
+            $user->can('travel.manage') ||
+            $user->hasRole('HRD');
     }
 }

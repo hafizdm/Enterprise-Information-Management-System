@@ -9,6 +9,8 @@ use App\Models\Travel\TravelRequest;
 use App\Models\Travel\TravelInquiry;
 use App\Models\Travel\VendorQuotationPackage;
 use App\Models\Travel\TravelBooking;
+use App\Models\Travel\TravelOrder;
+use App\Models\Travel\TravelRfp;
 use App\Models\Travel\TravelTicket;
 use App\Policies\EmployeePolicy;
 use App\Policies\UserPolicy;
@@ -17,6 +19,8 @@ use App\Policies\Travel\TravelRequestPolicy;
 use App\Policies\Travel\TravelInquiryPolicy;
 use App\Policies\Travel\VendorQuotationPolicy;
 use App\Policies\Travel\TravelBookingPolicy;
+use App\Policies\Travel\TravelOrderPolicy;
+use App\Policies\Travel\TravelRfpPolicy;
 use App\Policies\Travel\TravelTicketPolicy;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -29,7 +33,7 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        $this->app->singleton(\App\Services\Notification\NotificationTypeRegistry::class);
     }
 
     public function boot(): void
@@ -42,6 +46,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(VendorQuotationPackage::class, VendorQuotationPolicy::class);
         Gate::policy(TravelBooking::class, TravelBookingPolicy::class);
         Gate::policy(TravelTicket::class, TravelTicketPolicy::class);
+        Gate::policy(TravelOrder::class, TravelOrderPolicy::class);
+        Gate::policy(TravelRfp::class, TravelRfpPolicy::class);
 
         \App\Models\Spd::observe(\App\Observers\SpdObserver::class);
 

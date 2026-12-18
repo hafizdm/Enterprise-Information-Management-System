@@ -28,6 +28,9 @@ class Spd extends Model
         'contingencies',
         'balance_received',
         'transportation',
+        'preferred_airline',
+        'preferred_hotel',
+        'ticket_booking_plan',
         'advance_payment',
         'note',
         'purpose',
@@ -118,5 +121,21 @@ class Spd extends Model
     public function travelRequest(): HasOne
     {
         return $this->hasOne(\App\Models\Travel\TravelRequest::class, 'spd_id');
+    }
+
+    /**
+     * Travel Requests associated with this SPD (including merged SPDs).
+     */
+    public function travelRequests(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(\App\Models\Travel\TravelRequest::class, 'travel_request_spds', 'spd_id', 'travel_request_id')
+            ->withTimestamps();
+    }
+
+    public function getTicketBookingPlanLabelAttribute(): string
+    {
+        return $this->ticket_booking_plan === 'one_way'
+            ? 'One Way (Tiket Berangkat Saja)'
+            : 'PP (Tiket Berangkat dan Pulang)';
     }
 }
