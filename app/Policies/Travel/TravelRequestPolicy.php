@@ -11,7 +11,8 @@ class TravelRequestPolicy
     {
         return $user->can('travel.view-queue') ||
             $user->can('travel.site-request') ||
-            $user->can('travel.manage');
+            $user->can('travel.manage') ||
+            $user->hasRole('HRD');
     }
 
     public function view(User $user, TravelRequest $travelRequest): bool
