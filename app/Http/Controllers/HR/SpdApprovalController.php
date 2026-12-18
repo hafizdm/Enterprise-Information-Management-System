@@ -8,6 +8,7 @@ use App\Models\Spd;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Notifications\SpdApprovalResultNotification;
+use App\Support\HrNotificationDispatcher;
 
 class SpdApprovalController extends Controller
 {
@@ -247,16 +248,22 @@ class SpdApprovalController extends Controller
 
             $costControlUser = $spd->approvalDocument?->user;
 
-            if ($costControlUser) {
-                $costControlUser->notify(
-                    new SpdApprovalResultNotification(
-                        $spd,
-                        'approved',
-                        'cost_control',
-                        'request'
-                    )
-                );
-            }
+            HrNotificationDispatcher::sendToUser(
+                $costControlUser,
+                new SpdApprovalResultNotification(
+                    $spd,
+                    'approved',
+                    'cost_control',
+                    'request'
+                ),
+                [
+                    'module' => 'HR/SPD',
+                    'stage' => 'manager_approved_to_cost_control',
+                    'spd_id' => $spd->id,
+                    'spd_number' => $spd->spd_number,
+                    'approval_document_id' => $spd->approval_document_id,
+                ]
+            );
 
             return redirect()
                 ->route('spd.approvals.index')
@@ -304,26 +311,36 @@ class SpdApprovalController extends Controller
             $hrUser = $spd->creator;
             $employeeUser = $spd->employee?->user;
 
-            if ($hrUser) {
-                $hrUser->notify(
-                    new SpdApprovalResultNotification(
-                        $spd,
-                        'approved',
-                        'cost_control'
-                    )
-                );
-            }
+            HrNotificationDispatcher::sendToUser(
+                $hrUser,
+                new SpdApprovalResultNotification(
+                    $spd,
+                    'approved',
+                    'cost_control'
+                ),
+                [
+                    'module' => 'HR/SPD',
+                    'stage' => 'cost_control_approved_to_hr',
+                    'spd_id' => $spd->id,
+                    'spd_number' => $spd->spd_number,
+                ]
+            );
 
-            if (
-                $employeeUser
-                && (!$hrUser || $employeeUser->id !== $hrUser->id)
-            ) {
-                $employeeUser->notify(
+            if (!$hrUser || ($employeeUser && $employeeUser->id !== $hrUser->id)) {
+                HrNotificationDispatcher::sendToUser(
+                    $employeeUser,
                     new SpdApprovalResultNotification(
                         $spd,
                         'approved',
                         'cost_control'
-                    )
+                    ),
+                    [
+                        'module' => 'HR/SPD',
+                        'stage' => 'cost_control_approved_to_employee',
+                        'spd_id' => $spd->id,
+                        'spd_number' => $spd->spd_number,
+                        'employee_id' => $spd->employee_id,
+                    ]
                 );
             }
 
@@ -416,15 +433,20 @@ class SpdApprovalController extends Controller
 
             $hrUser = $spd->creator;
 
-            if ($hrUser) {
-                $hrUser->notify(
-                    new SpdApprovalResultNotification(
-                        $spd,
-                        'rejected',
-                        'manager'
-                    )
-                );
-            }
+            HrNotificationDispatcher::sendToUser(
+                $hrUser,
+                new SpdApprovalResultNotification(
+                    $spd,
+                    'rejected',
+                    'manager'
+                ),
+                [
+                    'module' => 'HR/SPD',
+                    'stage' => 'manager_rejected_to_hr',
+                    'spd_id' => $spd->id,
+                    'spd_number' => $spd->spd_number,
+                ]
+            );
 
             return redirect()
                 ->route('spd.approvals.index')
@@ -475,15 +497,20 @@ class SpdApprovalController extends Controller
 
             $hrUser = $spd->creator;
 
-            if ($hrUser) {
-                $hrUser->notify(
-                    new SpdApprovalResultNotification(
-                        $spd,
-                        'rejected',
-                        'cost_control'
-                    )
-                );
-            }
+            HrNotificationDispatcher::sendToUser(
+                $hrUser,
+                new SpdApprovalResultNotification(
+                    $spd,
+                    'rejected',
+                    'cost_control'
+                ),
+                [
+                    'module' => 'HR/SPD',
+                    'stage' => 'cost_control_rejected_to_hr',
+                    'spd_id' => $spd->id,
+                    'spd_number' => $spd->spd_number,
+                ]
+            );
 
             return redirect()
                 ->route('spd.approvals.index')

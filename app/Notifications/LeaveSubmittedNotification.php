@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\LeaveRequest;
+use App\Notifications\Concerns\LogsNotificationFailure;
 use App\Services\Travel\MicrosoftGraphMailService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Bus\Queueable;
@@ -16,7 +17,7 @@ use Symfony\Component\Mime\Email;
 
 class LeaveSubmittedNotification extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use LogsNotificationFailure, Queueable;
 
     public function __construct(
         public LeaveRequest $leaveRequest

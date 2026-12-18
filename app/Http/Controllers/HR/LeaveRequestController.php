@@ -11,6 +11,7 @@ use App\Notifications\LeaveSubmittedNotification;
 use App\Notifications\LeaveApprovedEmployeeNotification;
 use App\Notifications\LeaveApprovedHrNotification;
 use App\Notifications\LeaveRejectedEmployeeNotification;
+use App\Support\HrNotificationDispatcher;
 use Illuminate\Support\Facades\Notification;
 
 class LeaveRequestController extends Controller
@@ -160,11 +161,16 @@ class LeaveRequestController extends Controller
 
         $managerUser = User::where('employee_id', $manager->id)->first();
 
-        if ($managerUser) {
-            $managerUser->notify(
-                new LeaveSubmittedNotification($leaveRequest)
-            );
-        }
+        HrNotificationDispatcher::sendToUser(
+            $managerUser,
+            new LeaveSubmittedNotification($leaveRequest),
+            [
+                'module' => 'HR/Leave',
+                'stage' => 'submit_to_manager',
+                'leave_request_id' => $leaveRequest->id,
+                'manager_id' => $manager->id,
+            ]
+        );
 
         app(\App\Services\SystemActivityLogger::class)->log([
             'module' => 'HR',
@@ -362,17 +368,26 @@ class LeaveRequestController extends Controller
 
         $employeeRequester = $leaveRequest->employee;
 
-        if ($employeeRequester?->email) {
-            Notification::route('mail', $employeeRequester->email)
-                ->notify(
-                    new LeaveApprovedEmployeeNotification($leaveRequest)
-                );
-        }
+        HrNotificationDispatcher::sendToEmail(
+            $employeeRequester?->email,
+            new LeaveApprovedEmployeeNotification($leaveRequest),
+            [
+                'module' => 'HR/Leave',
+                'stage' => 'approved_to_employee',
+                'leave_request_id' => $leaveRequest->id,
+                'employee_id' => $leaveRequest->employee_id,
+            ]
+        );
 
-        Notification::route('mail', 'iwan.krisnawan@rapidinfrastruktur.com')
-                ->notify(
-                    new LeaveApprovedHrNotification($leaveRequest)
-                );
+        HrNotificationDispatcher::sendToEmail(
+            'iwan.krisnawan@rapidinfrastruktur.com',
+            new LeaveApprovedHrNotification($leaveRequest),
+            [
+                'module' => 'HR/Leave',
+                'stage' => 'approved_to_hr',
+                'leave_request_id' => $leaveRequest->id,
+            ]
+        );
 
         app(\App\Services\SystemActivityLogger::class)->log([
             'module' => 'HR',
@@ -422,16 +437,25 @@ class LeaveRequestController extends Controller
 
         $employeeRequester = $leaveRequest->employee;
 
-        if ($employeeRequester?->email) {
-            Notification::route('mail', $employeeRequester->email)
-                ->notify(
-                    new LeaveApprovedEmployeeNotification($leaveRequest)
-                );
-        }
+        HrNotificationDispatcher::sendToEmail(
+            $employeeRequester?->email,
+            new LeaveApprovedEmployeeNotification($leaveRequest),
+            [
+                'module' => 'HR/Leave',
+                'stage' => 'email_approved_to_employee',
+                'leave_request_id' => $leaveRequest->id,
+                'employee_id' => $leaveRequest->employee_id,
+            ]
+        );
 
-        Notification::route('mail', 'iwan.krisnawan@rapidinfrastruktur.com')
-                ->notify(
-                    new LeaveApprovedHrNotification($leaveRequest)
+        HrNotificationDispatcher::sendToEmail(
+            'iwan.krisnawan@rapidinfrastruktur.com',
+            new LeaveApprovedHrNotification($leaveRequest),
+            [
+                'module' => 'HR/Leave',
+                'stage' => 'email_approved_to_hr',
+                'leave_request_id' => $leaveRequest->id,
+            ]
         );
 
         return response(
@@ -479,12 +503,16 @@ class LeaveRequestController extends Controller
 
         $employeeRequester = $leaveRequest->employee;
 
-        if ($employeeRequester?->email) {
-            Notification::route('mail', $employeeRequester->email)
-                ->notify(
-                    new LeaveRejectedEmployeeNotification($leaveRequest)
-                );
-        }
+        HrNotificationDispatcher::sendToEmail(
+            $employeeRequester?->email,
+            new LeaveRejectedEmployeeNotification($leaveRequest),
+            [
+                'module' => 'HR/Leave',
+                'stage' => 'rejected_to_employee',
+                'leave_request_id' => $leaveRequest->id,
+                'employee_id' => $leaveRequest->employee_id,
+            ]
+        );
 
         app(\App\Services\SystemActivityLogger::class)->log([
             'module' => 'HR',

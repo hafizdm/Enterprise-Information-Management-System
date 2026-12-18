@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\SpdReport;
+use App\Notifications\Concerns\LogsNotificationFailure;
 use App\Services\Travel\MicrosoftGraphMailService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -16,7 +17,7 @@ use Symfony\Component\Mime\Email;
 
 class SpdReportNotification extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use LogsNotificationFailure, Queueable;
 
     protected SpdReport $spdReport;
 

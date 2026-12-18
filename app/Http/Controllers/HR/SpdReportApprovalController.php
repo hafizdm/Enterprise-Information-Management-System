@@ -8,6 +8,7 @@ use App\Models\SpdReport;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Notifications\SpdReportNotification;
+use App\Support\HrNotificationDispatcher;
 
 class SpdReportApprovalController extends Controller
 {
@@ -228,18 +229,27 @@ class SpdReportApprovalController extends Controller
         $employeeUser = $spdReport->employee?->user;
         $hrUser = $spdReport->spd?->creator;
 
-        if ($employeeUser) {
-            $employeeUser->notify(
-                new SpdReportNotification($spdReport, 'result')
-            );
-        }
+        HrNotificationDispatcher::sendToUser(
+            $employeeUser,
+            new SpdReportNotification($spdReport, 'result'),
+            [
+                'module' => 'HR/SPDReport',
+                'stage' => 'approved_to_employee',
+                'spd_report_id' => $spdReport->id,
+                'spd_id' => $spdReport->spd_id,
+            ]
+        );
 
-        if (
-            $hrUser &&
-            (!$employeeUser || $hrUser->id !== $employeeUser->id)
-        ) {
-            $hrUser->notify(
-                new SpdReportNotification($spdReport, 'result')
+        if (!$employeeUser || ($hrUser && $hrUser->id !== $employeeUser->id)) {
+            HrNotificationDispatcher::sendToUser(
+                $hrUser,
+                new SpdReportNotification($spdReport, 'result'),
+                [
+                    'module' => 'HR/SPDReport',
+                    'stage' => 'approved_to_hr',
+                    'spd_report_id' => $spdReport->id,
+                    'spd_id' => $spdReport->spd_id,
+                ]
             );
         }
 
@@ -311,11 +321,16 @@ class SpdReportApprovalController extends Controller
 
         $employeeUser = $spdReport->employee?->user;
 
-        if ($employeeUser) {
-            $employeeUser->notify(
-                new SpdReportNotification($spdReport, 'result')
-            );
-        }
+        HrNotificationDispatcher::sendToUser(
+            $employeeUser,
+            new SpdReportNotification($spdReport, 'result'),
+            [
+                'module' => 'HR/SPDReport',
+                'stage' => 'rejected_to_employee',
+                'spd_report_id' => $spdReport->id,
+                'spd_id' => $spdReport->spd_id,
+            ]
+        );
 
         return redirect()
             ->route('spd-report-approvals.index')

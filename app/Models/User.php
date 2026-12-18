@@ -62,6 +62,13 @@ class User extends Authenticatable
 
     public function routeNotificationForMail($notification)
     {
-        return $this->employee?->email ?? $this->email ?? $this->vendor?->email;
+        foreach ([$this->employee?->email, $this->email, $this->vendor?->email] as $candidate) {
+            $trimmed = is_string($candidate) ? trim($candidate) : '';
+            if ($trimmed !== '') {
+                return $trimmed;
+            }
+        }
+
+        return null;
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Spd;
+use App\Notifications\Concerns\LogsNotificationFailure;
 use App\Services\Travel\MicrosoftGraphMailService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -15,7 +16,7 @@ use Symfony\Component\Mime\Email;
 
 class SpdApprovalResultNotification extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use LogsNotificationFailure, Queueable;
 
     protected Spd $spd;
     protected string $result;
@@ -96,19 +97,6 @@ class SpdApprovalResultNotification extends Notification implements ShouldQueue
                 ? $this->spd->manager_rejection_reason
                 : $this->spd->document_rejection_reason;
         }
-
-        $html = View::make('emails.spd-approval', [
-            'spd' => $this->spd,
-            'stageLabel' => $stageLabel,
-            'isApprovalRequest' => $isApprovalRequest,
-            'statusLabel' => $statusLabel,
-            'result' => $this->result,
-            'approvalUrl' => $approvalUrl,
-            'rejectionReason' => $rejectionReason,
-            'departureDate' => $this->spd->date_departure?->format('d-m-Y') ?? '-',
-            'returnDate' => $this->spd->date_return?->format('d-m-Y') ?? '-',
-        ])->render();
-
 
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView(
             'hr.spds.pdf',

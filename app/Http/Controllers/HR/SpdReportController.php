@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use App\Notifications\SpdReportNotification;
+use App\Support\HrNotificationDispatcher;
 
 class SpdReportController extends Controller
 {
@@ -482,14 +483,19 @@ class SpdReportController extends Controller
             // Use the Manager assigned to this SPD.
             $managerUser = $submittedReport->spd?->manager?->user;
 
-            if ($managerUser) {
-                $managerUser->notify(
-                    new SpdReportNotification(
-                        $submittedReport,
-                        'request'
-                    )
-                );
-            }
+            HrNotificationDispatcher::sendToUser(
+                $managerUser,
+                new SpdReportNotification(
+                    $submittedReport,
+                    'request'
+                ),
+                [
+                    'module' => 'HR/SPDReport',
+                    'stage' => 'submit_to_manager',
+                    'spd_report_id' => $submittedReport->id,
+                    'spd_id' => $submittedReport->spd_id,
+                ]
+            );
         }
 
         /*

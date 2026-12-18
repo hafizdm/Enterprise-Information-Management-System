@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Models\Project;
 use App\Notifications\SpdApprovalResultNotification;
+use App\Support\HrNotificationDispatcher;
 
 class SpdController extends Controller
 {
@@ -473,20 +474,23 @@ class SpdController extends Controller
 
         $managerUser = $createdSpd->manager?->user;
 
-        if ($managerUser) {
-            try {
-                $managerUser->notify(
-                    new \App\Notifications\SpdApprovalResultNotification(
-                        $createdSpd,
-                        'approved',
-                        'manager',
-                        'request'
-                    )
-                );
-            } catch (\Throwable $e) {
-                report($e);
-            }
-        }
+        HrNotificationDispatcher::sendToUser(
+            $managerUser,
+            new SpdApprovalResultNotification(
+                $createdSpd,
+                'approved',
+                'manager',
+                'request'
+            ),
+            [
+                'module' => 'HR/SPD',
+                'stage' => 'submit_to_manager',
+                'spd_id' => $createdSpd->id,
+                'spd_number' => $createdSpd->spd_number,
+                'manager_id' => $createdSpd->manager_id,
+            ],
+            swallowException: true
+        );
 
         return redirect()
             ->route('spds.index')
